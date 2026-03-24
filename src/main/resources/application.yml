@@ -1,0 +1,62 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  application:
+    name: rag-multimodal
+
+  # ── Base de datos ──────────────────────────────────────
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ragdb
+    username: raguser
+    password: ragpass
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+
+  jpa:
+    hibernate:
+      ddl-auto: validate          # Flyway maneja el schema, NO Hibernate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  # ── Flyway (migraciones automáticas) ──────────────────
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  # ── Upload de archivos ────────────────────────────────
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+      enabled: true
+
+  # ── Virtual Threads (Java 21) ─────────────────────────
+  threads:
+    virtual:
+      enabled: true               # CLAVE: I/O no bloqueante gratis
+
+# ── LangChain4j + OpenAI ──────────────────────────────
+langchain4j:
+  open-ai:
+    chat-model:
+      api-key: ${OPENAI_API_KEY:}
+      model-name: gpt-4o-mini    # Económico para fase 1
+      temperature: 0.2           # Respuestas más factuales
+      max-tokens: 1500
+    embedding-model:
+      api-key: ${OPENAI_API_KEY:}
+      model-name: text-embedding-3-small  # 1536 dims, bajo costo
+
+# ── JWT ───────────────────────────────────────────────
+app:
+  jwt:
+    secret: ${JWT_SECRET:defaultSecretKeyForDevOnlyChangeInProd1234567890}        # mínimo 256 bits en prod
+    expiration-ms: 86400000      # 24 horas
+
+# ── Almacenamiento temporal de uploads ───────────────
+storage:
+  upload-dir: ./uploads          # En prod: S3 / GCS
